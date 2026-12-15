@@ -1,0 +1,44 @@
+# Codemagic — BKK Souq iOS (TestFlight)
+# No secrets in this file. Fahad adds the App Store Connect API key
+# in Codemagic as an integration named: app_store_connect_key
+workflows:
+  ios-testflight:
+    name: BKK Souq iOS TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: app_store_connect_key
+    environment:
+      xcode: latest
+      vars:
+        XCODE_PROJECT: "BKKSouq.xcodeproj"
+        XCODE_SCHEME: "BKKSouq"
+        BUNDLE_ID: "com.fahadanalhajri.bkksouq"
+    scripts:
+      - name: Set up keychain
+        script: keychain initialize
+      - name: Fetch signing files
+        script: |
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+      - name: Add certificates to keychain
+        script: keychain add-certificates
+      - name: Use signing profiles
+        script: xcode-project use-profiles
+      - name: Increment build number
+        script: |
+          cd "$CM_BUILD_DIR"
+          agvtool new-version -all "$BUILD_NUMBER"
+      - name: Build IPA
+        script: |
+          xcode-project build-ipa \
+            --project "$CM_BUILD_DIR/$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
