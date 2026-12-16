@@ -5,14 +5,17 @@ struct PlaceHours: Codable, Hashable {
   let weekday: Int; let open_time: String?; let close_time: String?
   let closes_next_day: Bool?; let is_closed: Bool?
 }
+struct PlaceDistrict: Codable, Hashable { let ar: String?; let en: String?; let th: String? }
+
 struct Place: Codable, Identifiable, Hashable {
   let id: String; let type: String; let slug: String
   let name: String?; let nameEn: String?; let description: String?
-  let district: String?; let area: String?; let address: String?
+  let district: PlaceDistrict?; let area: String?; let address: String?
   let website: String?; let station: String?; let mapsURL: String?
   let tags: [String]; let whatYouFind: String?; let whoItSuits: String?
   let transport: String?; let lat: Double?; let lng: Double?
   let imageURL: String?; let photoAttribution: String?; let hours: [PlaceHours]
+  var districtAr: String? { district?.ar }
   var title: String { name ?? nameEn ?? slug }
   var typeAr: String {
     ["coffee_shop":"قهوة","mall":"مول","restaurant":"مطعم","attraction":"معلم","area":"منطقة",
