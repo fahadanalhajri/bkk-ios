@@ -198,7 +198,7 @@ struct PlaceCard: View {
       }.frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: 14))
       VStack(alignment: .leading, spacing: 5) {
         Text(place.title).font(.headline).lineLimit(2)
-        Text("\(place.typeAr) • \(place.district ?? place.area ?? "بانكوك")")
+        Text("\(place.typeAr) • \(place.districtAr ?? place.area ?? "بانكوك")")
           .font(.caption).foregroundStyle(.secondary)
         if place.isHalal { Text("حلال").font(.caption2.bold()).foregroundStyle(.green) }
         if place.imageURL == nil { Text("الصورة غير مكتملة").font(.caption2).foregroundStyle(.orange) }
