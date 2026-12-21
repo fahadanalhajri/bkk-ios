@@ -35,6 +35,15 @@ workflows:
         script: |
           cd "$CM_BUILD_DIR"
           agvtool new-version -all "$BUILD_NUMBER"
+      - name: Install splash video
+        script: |
+          python3 - <<'PY'
+          import base64
+          src = 'BKKSouq/Resources/splash.mp4.b64'
+          dst = 'BKKSouq/Resources/splash.mp4'
+          open(dst, 'wb').write(base64.b64decode(open(src).read()))
+          print('splash ok')
+          PY
       - name: Build IPA
         script: |
           xcode-project build-ipa \

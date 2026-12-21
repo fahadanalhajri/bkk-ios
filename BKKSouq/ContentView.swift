@@ -33,12 +33,18 @@ final class WebModel: ObservableObject {
 
 struct ContentView: View {
   @StateObject private var model = WebModel()
+  @State private var introDone = false // silent photo splash, once per cold start
   var body: some View {
     ZStack {
       Color(Site.cream).ignoresSafeArea()
       SiteWebView(model: model)
       if !model.loadedOnce && !model.offline { SplashView().environment(\.layoutDirection, .rightToLeft) }
       if model.offline { OfflineView(retry: model.retry).environment(\.layoutDirection, .rightToLeft) }
+      if !introDone {
+        IntroView { withAnimation(.easeInOut(duration: 0.45)) { introDone = true } }
+          .transition(.opacity)
+          .zIndex(10)
+      }
     }
   }
 }
