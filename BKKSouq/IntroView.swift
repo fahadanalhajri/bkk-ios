@@ -1,14 +1,14 @@
 import SwiftUI
 import AVFoundation
 
-/// One-time silent intro on cold launch: Fahad's Bangkok photo splash
+/// One-time silent intro on cold launch: the approved maroon brand splash
 /// (bundled splash.mp4 — the file has no audio track at all).
 /// Plays once, tap anywhere to skip, then ContentView crossfades to the site.
 struct IntroView: View {
   let onFinish: () -> Void
   var body: some View {
     ZStack {
-      Color(red: 0.984, green: 0.965, blue: 0.925) // #FBF6EC — the video's ivory lockup colour
+      Color(red: 0.439, green: 0.043, blue: 0.161) // #700B29 — the video's maroon brand colour
       IntroPlayer(onFinish: onFinish)
     }
     .ignoresSafeArea()
@@ -39,9 +39,9 @@ private final class PlayerView: UIView {
   private var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
 
   func start() {
-    let ivory = UIColor(red: 0.984, green: 0.965, blue: 0.925, alpha: 1) // #FBF6EC
-    backgroundColor = ivory
-    playerLayer.backgroundColor = ivory.cgColor
+    let maroon = UIColor(red: 0.439, green: 0.043, blue: 0.161, alpha: 1) // #700B29
+    backgroundColor = maroon
+    playerLayer.backgroundColor = maroon.cgColor
     playerLayer.videoGravity = .resizeAspectFill
     guard let url = Bundle.main.url(forResource: "splash", withExtension: "mp4") else { finish(); return }
     let item = AVPlayerItem(url: url)
