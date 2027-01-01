@@ -1,5 +1,7 @@
 import SwiftUI
 import WebKit
+import Combine
+import OneSignalFramework
 
 /// BKK Souq for iPhone: the live bkksouq.com inside a native shell, so places, shops, photos,
 /// settings and the admin stay exactly the same as the website (one database, no copy to keep in sync).
@@ -23,6 +25,29 @@ final class WebModel: ObservableObject {
   @Published var loadedOnce = false
   @Published var offline = false
   weak var webView: WKWebView?
+  private var pushCancellable: AnyCancellable?
+
+  init() {
+    // Notification taps land in PushRouter (set by the OneSignal click listener in
+    // BKKSouqApp.swift). If the WebView is already alive, load the URL right away;
+    // on a cold start it stays pending and SiteWebView loads it instead of the home page.
+    pushCancellable = PushRouter.shared.$pendingURL
+      .sink { [weak self] url in
+        guard let self, let url, let web = self.webView else { return }
+        self.route(url, in: web)
+        PushRouter.shared.pendingURL = nil
+      }
+  }
+
+  /// Same routing rule as normal navigation: our own site stays inside the WebView,
+  /// anything else opens in its own app.
+  func route(_ url: URL, in web: WKWebView) {
+    if Site.staysInApp(url) {
+      web.load(URLRequest(url: url))
+    } else {
+      UIApplication.shared.open(url, options: [:], completionHandler: nil)
+    }
+  }
 
   func retry() {
     offline = false
@@ -34,6 +59,7 @@ final class WebModel: ObservableObject {
 struct ContentView: View {
   @StateObject private var model = WebModel()
   @State private var introDone = false // silent photo splash, once per cold start
+  @State private var askedPushPermission = false
   var body: some View {
     ZStack {
       Color(Site.cream).ignoresSafeArea()
@@ -46,6 +72,16 @@ struct ContentView: View {
           .zIndex(10)
       }
     }
+    .onChange(of: introDone) { _, _ in askPushPermissionIfReady() }
+    .onChange(of: model.loadedOnce) { _, _ in askPushPermissionIfReady() }
+  }
+
+  /// Politely timed: only after the intro is gone AND the site has loaded once —
+  /// never at cold start. OneSignal remembers the answer, so nobody is asked twice.
+  private func askPushPermissionIfReady() {
+    guard introDone, model.loadedOnce, !askedPushPermission else { return }
+    askedPushPermission = true
+    OneSignal.Notifications.requestPermission({ _ in }, fallbackToSettings: true)
   }
 }
 
@@ -86,7 +122,7 @@ struct SiteWebView: UIViewRepresentable {
     let config = WKWebViewConfiguration()
     config.websiteDataStore = .default() // keeps sign-in, saved places and language between launches
     config.allowsInlineMediaPlayback = true
-    config.applicationNameForUserAgent = "BKKSouqApp/1.1 Mobile/15E148 Safari/604.1"
+    config.applicationNameForUserAgent = "BKKSouqApp/1.3 Mobile/15E148 Safari/604.1"
     let web = WKWebView(frame: .zero, configuration: config)
     web.navigationDelegate = context.coordinator
     web.uiDelegate = context.coordinator
@@ -99,7 +135,19 @@ struct SiteWebView: UIViewRepresentable {
     refresh.addTarget(context.coordinator, action: #selector(Coordinator.pullToRefresh(_:)), for: .valueChanged)
     web.scrollView.refreshControl = refresh
     model.webView = web
-    web.load(URLRequest(url: Site.home))
+    // Cold start from a notification tap: open the notification's page instead of home.
+    // (An external link still opens in its own app, with home loaded underneath.)
+    if let pending = PushRouter.shared.pendingURL {
+      if Site.staysInApp(pending) {
+        web.load(URLRequest(url: pending))
+      } else {
+        web.load(URLRequest(url: Site.home))
+        model.route(pending, in: web)
+      }
+      PushRouter.shared.pendingURL = nil
+    } else {
+      web.load(URLRequest(url: Site.home))
+    }
     return web
   }
   func updateUIView(_ uiView: WKWebView, context: Context) {}
